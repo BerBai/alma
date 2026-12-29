@@ -2,13 +2,13 @@ package app
 
 import (
 	"encoding/json"
+	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/markdown"
+	"github.com/egoist/mygo/ui/markdown/parser"
 	"strconv"
 	"strings"
 	"time"
 	"unicode"
-	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/markdown"
-	"github.com/egoist/mygo/ui/markdown/parser"
 
 	"github.com/yetone/alma/desktop-native/internal/api"
 	"github.com/yetone/alma/desktop-native/internal/i18n"
@@ -202,6 +202,7 @@ func ctContext(parts []ui.SelectedText) (prefix, suffix string) {
 	after := msgSelPartText(ui.SelectedText{ID: last.ID, Text: last.Text, Start: e, End: len(lr)})
 	return ctPrefix(before, ctContextRunes), ctSuffix(after, ctContextRunes)
 }
+
 // ctBuild is the reply a Quote of text (the selection's parts) in message
 // id of thread ts makes, its cite on it; nil when the message can't be
 // replied to.
@@ -389,7 +390,7 @@ func ctCardView(c *ui.Context, p *theme.Palette, key string, ct *msgCite, fg ui.
 
 // ctComposerBar is the pending cite(s) above the composer's text: each card
 // as it will read in the bubble, and a button that drops it individually.
-func (a *App) ctComposerBar(c *ui.Context, p *theme.Palette, key string, rt *n3aReplyTo) {
+func (a *App) ctComposerBar(c *ui.Context, p *theme.Palette, key string, rt *n3aReplyTo, text *string) {
 	s := a.n3aS()
 	var ts *threadState
 	if key != "" {
@@ -411,7 +412,9 @@ func (a *App) ctComposerBar(c *ui.Context, p *theme.Palette, key string, rt *n3a
 					a.ctNoteInput(c, p, key, idx, item, len(cites))
 				}
 			}, func() {
-				a.n3aDropCite(key, idx)
+				if a.n3aDropCite(key, idx) && text != nil {
+					*text = a.draft[key]
+				}
 				s.focus[key] = true
 			})
 		})
@@ -452,6 +455,7 @@ func (a *App) ctNoteInput(c *ui.Context, p *theme.Palette, key string, idx int, 
 		}
 	}
 }
+
 // ctPendingBar lays a pending cite's card out beside the button that
 // drops it (cancel).
 func ctPendingBar(c *ui.Context, p *theme.Palette, card func(), cancel func()) {
